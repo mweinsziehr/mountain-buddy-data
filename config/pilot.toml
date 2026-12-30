@@ -1,0 +1,26 @@
+# Pilot region: Spitzingsee and Schliersee, ski touring.
+region = "pilot"
+bbox = [11.72, 47.58, 12.06, 47.80] # west, south, east, north (WGS 84)
+
+[osm]
+extract_url = "https://download.geofabrik.de/europe/germany/bayern/oberbayern-latest.osm.pbf"
+
+# The build fails before the upload if a layer has fewer features than this.
+[minimum_features]
+skitours = 5
+paths = 500
+water = 100
+huts = 5
+parking = 20
+forest = 50
+
+# A known tour that must be routable: Spitzingsee to Rotwandhaus (lon, lat).
+[smoke_route]
+start = [11.8885, 47.6655]
+end = [11.9300, 47.6470]
+max_km = 15
+
+[terrain]
+resolution_m = 10
+dgm1_tile_url = "https://download1.bayernwolke.de/a/dgm/dgm1/{easting_km}_{northing_km}.tif"
+copernicus_tile_url = "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"

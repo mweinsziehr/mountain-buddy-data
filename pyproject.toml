@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mountain-buddy-data"
+version = "0.1.0"
+description = "Builds the open map, routing and terrain data for the Mountain Buddy app"
+requires-python = ">=3.12"
+dependencies = [
+  "boto3==1.45.10",
+  "numpy==2.6.0",
+  "osmium==4.4.0",
+  "pillow==13.0.0",
+  "pmtiles==3.8.2",
+  # Must share major.minor with the Valhalla version inside valhalla-mobile (0.6.1 ships 3.9.2).
+  "pyvalhalla==3.9.1",
+  "rasterio==1.5.2",
+]
+
+[project.optional-dependencies]
+dev = ["moto[s3]==5.2.7", "pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
