@@ -2,7 +2,9 @@ import gzip
 
 import numpy as np
 import pytest
+import rasterio
 from pmtiles.reader import MmapSource, Reader
+from rasterio.transform import from_origin
 
 from mountain_buddy_data.raster_tiles import (
     _paint_classes,
@@ -10,7 +12,13 @@ from mountain_buddy_data.raster_tiles import (
     tiles_covering,
     write_terrain_data,
 )
-from mountain_buddy_data.terrain import Terrain, grid_for, slope_and_aspect, write_elevation_tiles
+from mountain_buddy_data.terrain import (
+    Terrain,
+    average_tile,
+    grid_for,
+    slope_and_aspect,
+    write_elevation_tiles,
+)
 
 BBOX = (11.98, 47.60, 12.01, 47.62)
 
@@ -67,3 +75,16 @@ def test_elevation_tiles_split_at_the_degree_line(flat_terrain, tmp_path):
     row = round((48 - 47.61) * 3600)
     assert heights[row, round(0.99 * 3600)] == 1234
     assert heights[0, 0] == -32768
+
+
+def test_cropped_border_tile_lands_in_the_right_place(tmp_path):
+    path = tmp_path / "tile.tif"
+    options = {"driver": "GTiff", "count": 1, "dtype": "float32", "crs": "EPSG:25832"}
+    transform = from_origin(710_000, 5_274_000, 1, 1)
+    with rasterio.open(path, "w", width=1000, height=905, transform=transform, **options) as tile:
+        tile.write(np.full((1, 905, 1000), 800.0, dtype="float32"))
+
+    block = average_tile(path, 710, 5273, cells=100)
+
+    assert (block[:90] == 800).all()
+    assert np.isnan(block[90:]).all()

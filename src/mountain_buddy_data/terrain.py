@@ -124,15 +124,30 @@ def _dgm1_block(
     raw = cache / f"dgm1_{easting_km}_{northing_km}.tif"
     if not download(url_template.format(easting_km=easting_km, northing_km=northing_km), raw):
         return None
-    with rasterio.open(raw) as tile:
-        expected = (easting_km * KILOMETRE, northing_km * KILOMETRE)
-        if (round(tile.bounds.left), round(tile.bounds.bottom)) != expected:
-            raise ValueError(f"{raw.name} covers {tile.bounds}, expected corner {expected}")
-        block = tile.read(1, out_shape=(cells, cells), resampling=Resampling.average, masked=True)
+    result = average_tile(raw, easting_km, northing_km, cells)
     raw.unlink()
-    result = block.astype("float32").filled(np.nan)
     np.save(averaged, result)
     return result
+
+
+def average_tile(path: Path, easting_km: int, northing_km: int, cells: int) -> np.ndarray:
+    """Averages a 1 m tile. Tiles are cropped at the border of Bavaria, so cells
+    that are not fully covered stay NaN."""
+    square = np.full((KILOMETRE, KILOMETRE), np.nan, dtype="float32")
+    with rasterio.open(path) as tile:
+        row = (northing_km + 1) * KILOMETRE - round(tile.bounds.top)
+        column = round(tile.bounds.left) - easting_km * KILOMETRE
+        fits = (
+            tile.res == (1, 1)
+            and min(row, column) >= 0
+            and max(row + tile.height, column + tile.width) <= KILOMETRE
+        )
+        if not fits:
+            raise ValueError(f"{path.name} covers {tile.bounds}, not its square kilometre")
+        heights = tile.read(1, masked=True).astype("float32").filled(np.nan)
+    square[row : row + heights.shape[0], column : column + heights.shape[1]] = heights
+    size = KILOMETRE // cells
+    return square.reshape(cells, size, cells, size).mean(axis=(1, 3))
 
 
 def _load_copernicus(grid: Grid, bbox: BoundingBox, url_template: str, cache: Path) -> np.ndarray:
